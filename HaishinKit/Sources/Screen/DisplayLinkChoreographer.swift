@@ -120,8 +120,12 @@ final class DisplayLinkChoreographer: NSObject {
     private nonisolated(unsafe) static var _usesSteadyClock = true
     private static let steadyClockLock = NSLock()
 
+    /// Keeps only the newest tick. The clock ticks on whether or not the last composite finished; with the default
+    /// unbounded buffer a late composite left a backlog of old ticks, each composed afterwards with its old timestamp,
+    /// so a stall became added delay that only drained as fast as spare capacity allowed (seen on a 2018 Intel Mac
+    /// mini). Newest-only turns a stall into skipped frames.
     var updateFrames: AsyncStream<DisplayLinkTime> {
-        AsyncStream { continuation in
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             self.continutation = continuation
         }
     }
